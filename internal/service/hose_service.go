@@ -92,6 +92,8 @@ func (s *HoseService) RecordTest(hoseID string, pressure float64, result domain.
 		// 若当前状态为 available，保持；若为其他（assigned等已被拒绝），不变。
 	case domain.TestResultFail:
 		hose.Status = domain.HoseStatusMaintenance
+		// 试验不合格则旧有效期失效，清空 NextTestDate，避免调用方误认为旧有效期仍有效。
+		hose.NextTestDate = nil
 	}
 	hose.UpdatedAt = now
 	if err := s.store.UpdateHose(hose); err != nil {
