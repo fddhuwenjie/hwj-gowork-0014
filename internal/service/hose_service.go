@@ -123,7 +123,7 @@ func (s *HoseService) AssignToVehicle(hoseID, vehicleID string) (*domain.Hose, e
 	}
 	// 检查有效期
 	now := s.clock.Now().UTC()
-	if hose.NextTestDate == nil || !now.Before(*hose.NextTestDate) {
+	if hose.NextTestDate == nil || now.After(*hose.NextTestDate) {
 		return nil, domain.ErrHoseNotAvailable
 	}
 

@@ -66,6 +66,18 @@ func TestExpiredHoseCannotBeAssigned(t *testing.T) {
 	}
 }
 
+func TestHoseCannotBeAssignedAtExactExpiry(t *testing.T) {
+	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	svc, _ := newTestService(now)
+	hose, _ := svc.RegisterHose("SN-EXPIRY", "ModelA", "Station1")
+	hose, _ = svc.RecordTest(hose.ID, 1.6, domain.TestResultPass, "", "tester")
+	svc.clock.(*fakeClock).t = *hose.NextTestDate
+
+	if _, err := svc.AssignToVehicle(hose.ID, "Vehicle1"); err != domain.ErrHoseNotAvailable {
+		t.Fatalf("到达有效期截止时刻后不应配发，实际 %v", err)
+	}
+}
+
 func TestDuplicateAssignFails(t *testing.T) {
 	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	svc, _ := newTestService(now)
