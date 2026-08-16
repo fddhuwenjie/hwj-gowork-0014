@@ -193,6 +193,7 @@ func (s *HoseService) ReturnFromVehicle(hoseID, vehicleID string, condition doma
 	}
 
 	// 更新水带状态
+	hose.AssignedVehicleID = nil
 	switch condition {
 	case domain.ReturnConditionDamaged:
 		hose.Status = domain.HoseStatusMaintenance
