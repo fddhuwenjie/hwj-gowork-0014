@@ -103,6 +103,44 @@ func TestReturnDamagedLocksMaintenance(t *testing.T) {
 	}
 }
 
+func TestReturnOKClearsVehicleAndRecoversAvailable(t *testing.T) {
+	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	svc, _ := newTestService(now)
+
+	hose, _ := svc.RegisterHose("SN011", "ModelA", "Station1")
+	svc.RecordTest(hose.ID, 1.6, domain.TestResultPass, "", "tester")
+	svc.AssignToVehicle(hose.ID, "Vehicle1")
+
+	// 正常退回（仍在有效期内）应解除车辆关联并恢复为 available
+	hose, err := svc.ReturnFromVehicle(hose.ID, "Vehicle1", domain.ReturnConditionOK, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hose.Status != domain.HoseStatusAvailable {
+		t.Fatalf("正常退回应恢复为 available，实际 %s", hose.Status)
+	}
+	if hose.AssignedVehicleID != nil {
+		t.Fatalf("正常退回应清空配发车辆ID")
+	}
+
+	// 解除关联后应重新出现在该站可配发列表中
+	avail := svc.GetAvailableHosesForStation("Station1")
+	found := false
+	for _, h := range avail {
+		if h.ID == hose.ID {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("正常退回后水带应出现在可配发列表")
+	}
+
+	// 解除关联后应可重新配发给其他车辆
+	if _, err := svc.AssignToVehicle(hose.ID, "Vehicle2"); err != nil {
+		t.Fatalf("正常退回后应可重新配发，错误 %v", err)
+	}
+}
+
 func TestMaintenanceMustRetestBeforeAvailable(t *testing.T) {
 	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	svc, _ := newTestService(now)

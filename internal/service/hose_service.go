@@ -192,6 +192,11 @@ func (s *HoseService) ReturnFromVehicle(hoseID, vehicleID string, condition doma
 		return nil, err
 	}
 
+	// 退回即解除车辆关联：无论是否破损，水带已不再配发到该车辆，
+	// 必须清空 AssignedVehicleID，否则详情仍会显示绑定在原车辆上，
+	// 且维修后重新试验合格也无法重新配发（assign 会被残留的车辆ID误判为重复配发）。
+	hose.AssignedVehicleID = nil
+
 	// 更新水带状态
 	switch condition {
 	case domain.ReturnConditionDamaged:
