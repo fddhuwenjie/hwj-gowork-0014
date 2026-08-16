@@ -216,7 +216,7 @@ func (s *HoseService) ReturnFromVehicle(hoseID, vehicleID string, condition doma
 
 // GetAvailableHosesForStation 返回某消防站当前可配发的水带列表。
 func (s *HoseService) GetAvailableHosesForStation(stationID string) []*domain.Hose {
-	all := s.store.ListHoses("", domain.HoseStatusAvailable)
+	all := s.store.ListHoses(stationID, domain.HoseStatusAvailable)
 	now := s.clock.Now().UTC()
 	available := make([]*domain.Hose, 0, len(all))
 	for _, h := range all {
