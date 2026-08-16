@@ -51,6 +51,21 @@ func TestRecordTestPassSetsValidity(t *testing.T) {
 	}
 }
 
+func TestFailedRetestClearsPreviousValidity(t *testing.T) {
+	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	svc, _ := newTestService(now)
+	hose, _ := svc.RegisterHose("SN-RETEST", "ModelA", "Station1")
+	_, _ = svc.RecordTest(hose.ID, 1.6, domain.TestResultPass, "", "tester")
+
+	hose, err := svc.RecordTest(hose.ID, 1.2, domain.TestResultFail, "未通过", "tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hose.Status != domain.HoseStatusMaintenance || hose.NextTestDate != nil {
+		t.Fatalf("失败复试应进入维修状态并清除旧有效期，实际 %+v", hose)
+	}
+}
+
 func TestExpiredHoseCannotBeAssigned(t *testing.T) {
 	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	svc, _ := newTestService(now)
