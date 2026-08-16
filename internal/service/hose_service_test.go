@@ -103,6 +103,22 @@ func TestReturnDamagedLocksMaintenance(t *testing.T) {
 	}
 }
 
+func TestReturnRejectsDifferentVehicle(t *testing.T) {
+	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	svc, _ := newTestService(now)
+	hose, _ := svc.RegisterHose("SN-WRONG-VEHICLE", "ModelA", "Station1")
+	_, _ = svc.RecordTest(hose.ID, 1.6, domain.TestResultPass, "", "tester")
+	_, _ = svc.AssignToVehicle(hose.ID, "Vehicle1")
+
+	if _, err := svc.ReturnFromVehicle(hose.ID, "Vehicle2", domain.ReturnConditionOK, ""); err != domain.ErrInvalidState {
+		t.Fatalf("非配发车辆不应能退回水带，实际 %v", err)
+	}
+	got, _ := svc.GetHose(hose.ID)
+	if got.Status != domain.HoseStatusAssigned || got.AssignedVehicleID == nil || *got.AssignedVehicleID != "Vehicle1" {
+		t.Fatalf("错误车辆的退回请求不应改变配发状态，实际 %+v", got)
+	}
+}
+
 func TestMaintenanceMustRetestBeforeAvailable(t *testing.T) {
 	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	svc, _ := newTestService(now)

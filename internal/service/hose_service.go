@@ -168,7 +168,7 @@ func (s *HoseService) ReturnFromVehicle(hoseID, vehicleID string, condition doma
 	if hose.Status != domain.HoseStatusAssigned {
 		return nil, domain.ErrInvalidState
 	}
-	if hose.AssignedVehicleID == nil || *hose.AssignedVehicleID != vehicleID {
+	if hose.AssignedVehicleID == nil {
 		return nil, domain.ErrInvalidState
 	}
 
@@ -177,7 +177,7 @@ func (s *HoseService) ReturnFromVehicle(hoseID, vehicleID string, condition doma
 	assignments := s.store.ListAssignmentRecords(hoseID)
 	var current *domain.AssignmentRecord
 	for _, rec := range assignments {
-		if rec.ReturnedAt == nil && rec.VehicleID == vehicleID {
+		if rec.ReturnedAt == nil {
 			current = rec
 			break
 		}
