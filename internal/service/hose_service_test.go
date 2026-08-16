@@ -151,6 +151,23 @@ func TestAvailableHosesExcludesExpired(t *testing.T) {
 	}
 }
 
+func TestAvailableHosesStayWithinStation(t *testing.T) {
+	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	svc, _ := newTestService(now)
+	for _, item := range []struct {
+		serial  string
+		station string
+	}{{"SN-STATION-A", "StationA"}, {"SN-STATION-B", "StationB"}} {
+		hose, _ := svc.RegisterHose(item.serial, "ModelA", item.station)
+		_, _ = svc.RecordTest(hose.ID, 1.6, domain.TestResultPass, "", "tester")
+	}
+
+	available := svc.GetAvailableHosesForStation("StationA")
+	if len(available) != 1 || available[0].StationID != "StationA" {
+		t.Fatalf("站点查询混入其他站水带，实际 %+v", available)
+	}
+}
+
 func TestInvalidTestResultDoesNotCreateRecord(t *testing.T) {
 	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	svc, mem := newTestService(now)
