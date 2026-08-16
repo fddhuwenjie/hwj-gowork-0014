@@ -121,9 +121,9 @@ func (s *HoseService) AssignToVehicle(hoseID, vehicleID string) (*domain.Hose, e
 	if hose.Status != domain.HoseStatusAvailable {
 		return nil, domain.ErrHoseNotAvailable
 	}
-	// 检查有效期
+	// 检查有效期：到达截止时刻即视为过期（now >= NextTestDate 即拒绝）
 	now := s.clock.Now().UTC()
-	if hose.NextTestDate == nil || now.After(*hose.NextTestDate) {
+	if hose.NextTestDate == nil || !now.Before(*hose.NextTestDate) {
 		return nil, domain.ErrHoseNotAvailable
 	}
 
